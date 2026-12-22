@@ -1,4 +1,4 @@
-// Classic Worker entry. The controller supplies the SRI-verified Pyodide bootstrap before importing this file.
+// Module Worker entry. The controller supplies the SRI-verified Pyodide bootstrap before importing this file.
 // Python and trace generation never execute on the page's rendering thread.
 const TRACER = `
 import sys, io, json, types
@@ -126,7 +126,7 @@ self.onmessage = async ({ data }) => {
     if (!py || typeof data.code !== 'string') throw new Error('Python is not ready');
     if (data.code.length > limits.code) { send('error', data.id, { kind: 'codeLimit' }); return; }
     send('phase', data.id, { phase: 'preparing' });
-    await py.loadPackagesFromImports(data.code);
+    await py.loadPackagesFromImports(data.code, { messageCallback: () => {}, checkIntegrity: true });
     send('phase', data.id, { phase: 'executing' });
     if (data.type === 'debug') {
       trace = py.globals.get('__isa_trace');

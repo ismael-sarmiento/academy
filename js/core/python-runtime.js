@@ -1,7 +1,7 @@
 // A terminable browser session: verified Pyodide bytes run only inside a Worker.
 // This is an availability boundary, not a separate security origin or a hard RAM limit.
-const PYODIDE_URL = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/';
-const PYODIDE_SRI = 'sha384-i3R37b3tF+HWudsUf1VSEOY2YxwSNMqY8DQa9Z0O3xh+NkJ9o+yjcGyIi5huj+nB';
+const PYODIDE_URL = 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/';
+const PYODIDE_SRI = 'sha384-0Tw0jFeRF+UzB1HbzjzDi5ZNMyMclQPHmYkEquv9V+lAj/rZBHxu1c35Uq28kDPo';
 export const PYTHON_LIMITS = Object.freeze({ prepareMs: 60000, executeMs: 15000, code: 50000, output: 64000, steps: 1000 });
 const workerURL = new URL('../python-worker.js', import.meta.url);
 workerURL.search = new URL(import.meta.url).search;
@@ -89,9 +89,9 @@ export function createPythonRuntime({ onOutput = () => {}, onPhase = () => {} } 
       if (session !== current) return;
       // worker-src already permits blob:. No eval, CSP relaxation or unverified import of the CDN bootstrap.
       current.url = URL.createObjectURL(new Blob([
-        source, '\n;importScripts(', JSON.stringify(workerURL.href), ');\n',
+        source, '\n;import ', JSON.stringify(workerURL.href), ';\n',
       ], { type: 'application/javascript' }));
-      current.worker = new Worker(current.url);
+      current.worker = new Worker(current.url, { type: 'module' });
       current.worker.onmessage = event => message(current, event.data);
       current.worker.onerror = event => { event.preventDefault(); if (session === current) stop(current.ready ? 'runtime' : 'load'); };
       current.worker.onmessageerror = () => { if (session === current) stop('runtime'); };

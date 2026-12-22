@@ -72,7 +72,7 @@ Python y la generación de la traza se ejecutan en un Web Worker del navegador, 
 
 Límites educativos: 60 s para inicializar o preparar paquetes, 15 s para ejecutar, 50.000 caracteres de código, 64.000 de salida y 1000 pasos de depurador. Al vencer un plazo se termina el Worker, sin reejecutar el programa. Estos controles no constituyen un límite duro de memoria ni un origen de seguridad separado.
 
-El controlador obtiene el bootstrap de Pyodide 0.26.4 con `fetch` y el SHA384 fijado, antes de crear el Worker Blob con esos mismos bytes. La biblioteca no se ejecuta en el hilo principal. Se conserva la CSP existente, sin añadir `unsafe-eval`; SRI cubre el bootstrap, no todas las descargas transitivas.
+El controlador obtiene el bootstrap de Pyodide 314.0.8 con `fetch` y el SHA384 fijado, antes de crear un Worker Blob de tipo módulo con esos mismos bytes. El Worker importa el script propio desde el mismo origen; Pyodide 314.0.8 no admite Workers clásicos. Se comprueba también la integridad de los paquetes y los mensajes de progreso no se mezclan con la salida del alumno. La biblioteca no se ejecuta en el hilo principal. Se conserva la CSP existente, sin añadir `unsafe-eval`; SRI cubre el bootstrap, no todas las descargas transitivas.
 
 Pruebas sin red: `node --test tools/qa/python-runtime.test.mjs`. La ejecución real, paquetes, cancelación y depurador también requieren revisión en navegador.
 
