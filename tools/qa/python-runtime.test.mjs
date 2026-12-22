@@ -18,7 +18,7 @@ function fixture({ fetcher, autoReady = true, supported = true } = {}) {
     static revokeObjectURL(url) { revoked.push(url); }
   }
   class FakeWorker {
-    constructor(url) { this.url = url; this.sent = []; this.terminated = false; workers.push(this); }
+    constructor(url, options) { this.url = url; this.options = options; this.sent = []; this.terminated = false; workers.push(this); }
     postMessage(message) {
       this.sent.push(message);
       if (message.type === 'init' && autoReady) queueMicrotask(() => this.emit({ type: 'ready', id: 0 }));
@@ -43,10 +43,12 @@ function fixture({ fetcher, autoReady = true, supported = true } = {}) {
 test('verified bytes become the Worker entry, with pinned SRI, no credentials and a versioned own script', async () => {
   const h = fixture(); await Promise.all([h.api.ready(), h.api.ready()]);
   assert.equal(h.requests.length, 1); assert.equal(h.workers.length, 1);
-  assert.equal(h.requests[0].url, 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js');
-  assert.equal(h.requests[0].options.integrity, 'sha384-i3R37b3tF+HWudsUf1VSEOY2YxwSNMqY8DQa9Z0O3xh+NkJ9o+yjcGyIi5huj+nB');
+  assert.equal(h.workers[0].options.type, 'module');
+  assert.equal(h.requests[0].url, 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js');
+  assert.equal(h.requests[0].options.integrity, 'sha384-0Tw0jFeRF+UzB1HbzjzDi5ZNMyMclQPHmYkEquv9V+lAj/rZBHxu1c35Uq28kDPo');
   assert.equal(h.requests[0].options.credentials, 'omit');
-  assert.match(h.blobs[0].parts.join(''), /^\/\* verified bootstrap \*\/[\s\S]*importScripts\("https:\/\/example.test\/isacademy\/js\/python-worker.js\?v=qa"\)/);
+  assert.equal(h.blobs[0].parts[0], '/* verified bootstrap */');
+  assert.ok(h.blobs[0].parts.join('').endsWith('import "https://example.test/isacademy/js/python-worker.js?v=qa";\n'));
   assert.deepEqual(h.revoked, ['blob:session-1']); assert.equal(h.timers.size, 0);
 });
 
@@ -163,7 +165,11 @@ function workerFixture() {
   const py = {
     setStdout: options => { stdout = options.batched; }, setStderr: options => { stderr = options.batched; },
     runPython: code => { if (code.includes('__isa_trace')) tracerSource = code; },
-    loadPackagesFromImports: async () => {},
+    loadPackagesFromImports: async (code, options) => {
+      assert.equal(typeof options.messageCallback, 'function');
+      assert.equal(options.checkIntegrity, true);
+      options.messageCallback('package progress must not reach Python output');
+    },
     runPythonAsync: async () => { stdout('hello'); stderr('warning'); return proxy; },
     globals: { get: () => trace },
   };
